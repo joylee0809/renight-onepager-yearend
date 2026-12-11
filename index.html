@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>2026 수면 결산 + 연말 할인 원페이저</title>
+<style>
+html,body{margin:0;height:100%;background:#0F0F0F;color:#FAFAFA;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+form{width:min(340px,86vw);text-align:center}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+p{margin:0 0 22px;color:#A5A5A5;font-size:15px}
+input{box-sizing:border-box;width:100%;padding:14px 16px;font-size:17px;border:1px solid #3A3B40;border-radius:12px;background:#1D1E21;color:#FAFAFA;outline:none}
+input:focus{border-color:#4876EE}
+button{margin-top:10px;width:100%;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:#4876EE;color:#fff;cursor:pointer;border-radius:999px}
+#m{margin-top:14px;min-height:20px;font-size:14px;color:#FF8A80}
+</style></head><body>
+<form id="f" autocomplete="off"><h1>2026 수면 결산 + 연말 할인</h1><p>비밀번호를 넣어 주세요</p>
+<input id="p" type="password" autofocus aria-label="비밀번호"><button id="b">열기</button><div id="m"></div></form>
+<script>
+const SALT='EGw9TeaV5aKtgY+4tBfh2w==', ITER=600000;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function getKey(pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);}
+async function dec(k,url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('fetch '+url);const b=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}
+async function unlock(pw){
+  const k=await getKey(pw); let page;
+  try{page=JSON.parse(new TextDecoder().decode(await dec(k,'d/p.bin')));}catch(e){throw new Error('pw');}
+  m.style.color='#A5A5A5'; m.textContent='불러오는 중이에요…';
+  const ents=Object.entries(page.media).sort((a,b)=>b[0].length-a[0].length);
+  const urls=await Promise.all(ents.map(async([p,{f,t}])=>[p,URL.createObjectURL(new Blob([await dec(k,'d/'+f)],{type:t}))]));
+  let html=page.html; for(const[p,u] of urls) html=html.split(p).join(u);
+  try{sessionStorage.setItem('onepager_yearend_pw',pw);}catch(e){}
+  document.open(); document.write(html); document.close();
+}
+const f=document.getElementById('f'), p=document.getElementById('p'), m=document.getElementById('m'), b=document.getElementById('b');
+f.addEventListener('submit',async e=>{e.preventDefault(); if(!p.value)return; b.disabled=true; m.style.color='#A5A5A5'; m.textContent='확인하는 중이에요…';
+  try{await unlock(p.value);}catch(err){b.disabled=false; m.style.color='#FF8A80'; m.textContent=err.message==='pw'?'비밀번호가 맞지 않아요':'불러오지 못했어요. 새로고침 해 주세요'; p.select();}});
+let saved=null; try{saved=sessionStorage.getItem('onepager_yearend_pw');}catch(e){}
+if(saved){p.value=saved; f.requestSubmit();}
+</script></body></html>
